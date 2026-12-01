@@ -25,46 +25,46 @@ Aircall MCP server is a [Model Context Protocol](https://modelcontextprotocol.io
 
 The server registers 22 tools.
 
-| Tool | What it does |
-| --- | --- |
-| `get_company` | Company details |
-| `list_numbers` | List phone numbers |
-| `get_number` | Get number by ID |
-| `list_calls` | List calls with optional filters |
-| `get_call` | Get call by ID |
-| `initiate_call` | Start an outbound call |
-| `transfer_call` | Transfer an active call |
-| `add_call_comment` | Add comment to a call |
-| `tag_call` | Tag a call with tag IDs |
+| Tool                  | What it does                             |
+| --------------------- | ---------------------------------------- |
+| `get_company`         | Company details                          |
+| `list_numbers`        | List phone numbers                       |
+| `get_number`          | Get number by ID                         |
+| `list_calls`          | List calls with optional filters         |
+| `get_call`            | Get call by ID                           |
+| `initiate_call`       | Start an outbound call                   |
+| `transfer_call`       | Transfer an active call                  |
+| `add_call_comment`    | Add comment to a call                    |
+| `tag_call`            | Tag a call with tag IDs                  |
 | `get_call_transcript` | Get call transcript (requires AI add-on) |
-| `get_call_summary` | Get AI call summary |
-| `list_contacts` | List contacts with optional search |
-| `get_contact` | Get contact by ID |
-| `create_contact` | Create a new contact |
-| `update_contact` | Update a contact |
-| `delete_contact` | Delete a contact |
-| `list_users` | List account users |
-| `get_user` | Get user by ID |
-| `list_teams` | List teams |
-| `get_team` | Get team by ID |
-| `list_tags` | List call tags |
-| `create_tag` | Create a new tag |
+| `get_call_summary`    | Get AI call summary                      |
+| `list_contacts`       | List contacts with optional search       |
+| `get_contact`         | Get contact by ID                        |
+| `create_contact`      | Create a new contact                     |
+| `update_contact`      | Update a contact                         |
+| `delete_contact`      | Delete a contact                         |
+| `list_users`          | List account users                       |
+| `get_user`            | Get user by ID                           |
+| `list_teams`          | List teams                               |
+| `get_team`            | Get team by ID                           |
+| `list_tags`           | List call tags                           |
+| `create_tag`          | Create a new tag                         |
 
 ### Prompts and resources
 
 The server also registers three prompts and three read-only resources.
 
-| Prompt | What it does |
-| --- | --- |
-| `call_review` | Full review of a specific call: transcript, summary and recommended actions. Takes a `call_id`. |
-| `missed_call_follow_up` | Review missed calls and draft follow-up tasks for each one. |
-| `team_call_report` | Daily call volume and team activity summary across all numbers. |
+| Prompt                  | What it does                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `call_review`           | Full review of a specific call: transcript, summary and recommended actions. Takes a `call_id`. |
+| `missed_call_follow_up` | Review missed calls and draft follow-up tasks for each one.                                     |
+| `team_call_report`      | Daily call volume and team activity summary across all numbers.                                 |
 
-| Resource | What it holds |
-| --- | --- |
-| `aircall://numbers` | Up to 100 phone numbers in your Aircall account. |
-| `aircall://tags` | Up to 200 call tags in your Aircall account. |
-| `aircall://security-notes` | Security notes for this server, as Markdown. |
+| Resource                   | What it holds                                    |
+| -------------------------- | ------------------------------------------------ |
+| `aircall://numbers`        | Up to 100 phone numbers in your Aircall account. |
+| `aircall://tags`           | Up to 200 call tags in your Aircall account.     |
+| `aircall://security-notes` | Security notes for this server, as Markdown.     |
 
 ## Requirements
 
@@ -100,11 +100,11 @@ uv run --locked aircall-mcp-verify
 
 The server reads these environment variables. A variable set in the process environment takes precedence over a stored value.
 
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `AIRCALL_API_ID` | Yes | Stored value from setup | Aircall API ID. |
-| `AIRCALL_API_TOKEN` | Yes | Stored value from setup | Aircall API token. Sent with the API ID as HTTP Basic authentication. |
-| `AIRCALL_MCP_USE_KEYRING` | No | `1` | Set to `0` (or `false`, `no`, `off`) to skip the OS keyring and use the `.env` file fallback. |
+| Variable                  | Required | Default                 | Purpose                                                                                       |
+| ------------------------- | -------- | ----------------------- | --------------------------------------------------------------------------------------------- |
+| `AIRCALL_API_ID`          | Yes      | Stored value from setup | Aircall API ID.                                                                               |
+| `AIRCALL_API_TOKEN`       | Yes      | Stored value from setup | Aircall API token. Sent with the API ID as HTTP Basic authentication.                         |
+| `AIRCALL_MCP_USE_KEYRING` | No       | `1`                     | Set to `0` (or `false`, `no`, `off`) to skip the OS keyring and use the `.env` file fallback. |
 
 ## Usage with Claude Desktop
 
@@ -115,7 +115,13 @@ Add the server to Claude Desktop's configuration file (`~/Library/Application Su
   "mcpServers": {
     "aircall": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/aircall-mcp", "aircall-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/aircall-mcp",
+        "aircall-mcp"
+      ]
     }
   }
 }
@@ -129,13 +135,13 @@ Stdio is the default. Set `AIRCALL_MCP_TRANSPORT=streamable-http` to serve the s
 
 > **Security: this endpoint has no authentication and no TLS.** Anyone who can reach the port can run every tool, including write and delete tools, with this server's vendor credentials. Keep the default loopback bind (`127.0.0.1`), or put the server behind an authenticating TLS proxy on a private network. `AIRCALL_MCP_ALLOWED_HOSTS` and `AIRCALL_MCP_ALLOWED_ORIGINS` protect against browser DNS rebinding, not against direct callers. A proxy in front of it needs connection and idle timeouts: a legacy-style `GET /mcp` with `Accept: text/event-stream` holds a stream open until the client disconnects.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `AIRCALL_MCP_TRANSPORT` | `stdio` | `stdio` or `streamable-http`. A set but empty value selects `stdio`. |
-| `AIRCALL_MCP_HOST` | `127.0.0.1` | Bind address. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `AIRCALL_MCP_ALLOWED_HOSTS`. |
-| `PORT` | `8080` | Port; must be an integer. |
-| `AIRCALL_MCP_ALLOWED_HOSTS` | unset | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`. |
-| `AIRCALL_MCP_ALLOWED_ORIGINS` | unset | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted; with this unset on a non-loopback bind, a request that carries an `Origin` header is rejected. |
+| Variable                      | Default     | Purpose                                                                                                                                                                                                                                                 |
+| ----------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AIRCALL_MCP_TRANSPORT`       | `stdio`     | `stdio` or `streamable-http`. A set but empty value selects `stdio`.                                                                                                                                                                                    |
+| `AIRCALL_MCP_HOST`            | `127.0.0.1` | Bind address. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `AIRCALL_MCP_ALLOWED_HOSTS`.                                                                                                   |
+| `PORT`                        | `8080`      | Port; must be an integer.                                                                                                                                                                                                                               |
+| `AIRCALL_MCP_ALLOWED_HOSTS`   | unset       | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`.                                                                                                                            |
+| `AIRCALL_MCP_ALLOWED_ORIGINS` | unset       | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted; with this unset on a non-loopback bind, a request that carries an `Origin` header is rejected. |
 
 Aircall credentials come from the same configuration as stdio (see [Configuration](#configuration)), never from the request.
 
@@ -147,20 +153,20 @@ Point the MCP client at `http://127.0.0.1:8080/mcp`.
 
 ## Error handling
 
-A failed tool call returns an MCP error result (`isError`) with a fixed message that starts with `Error executing tool <name>: `. The server never passes an Aircall response body, a request URL or a credential back to the client.
+A failed tool call returns an MCP error result (`isError`) with a fixed message that starts with `Error executing tool <name>:` followed by a space. The server never passes an Aircall response body, a request URL or a credential back to the client.
 
-| Situation | What the tool returns |
-| --- | --- |
-| Credentials missing | "Aircall credentials are missing. Set AIRCALL_API_ID and AIRCALL_API_TOKEN or run aircall-mcp-setup." |
-| HTTP 401 | "Aircall authentication failed. Re-run aircall-mcp-setup to refresh the authorization." |
-| HTTP 403 | "Aircall access denied: the connected account lacks permission for this action (or the authorization expired; re-run aircall-mcp-setup if so)." |
-| HTTP 404 | "The requested Aircall resource was not found." |
-| HTTP 429 | "Aircall rate limit reached. Retry after about N seconds." N comes from the `Retry-After` header; without a usable header the message ends "Retry later." |
-| Other HTTP error statuses | "Aircall returned HTTP 500: internal server error." The reason is one fixed phrase chosen from the error code in the Aircall response: invalid request, invalid credentials, insufficient permissions, resource not found, service unavailable or internal server error; any other or missing code gives "request rejected". A success response that is not valid JSON gives "Aircall returned HTTP 200: invalid JSON response." |
-| Timeout or connection failure on a read | "Aircall read request did not complete. You may retry the read." |
-| Timeout or connection failure on a write | "Aircall request outcome is unknown. Check whether the operation completed before retrying." |
-| Invalid arguments | A message such as "Invalid arguments: limit expected an integer from 1 to 200." or "Argument tag_ids must be an array of tag IDs." |
-| Anything else | `Error executing tool <name>` with no detail. |
+| Situation                                | What the tool returns                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credentials missing                      | "Aircall credentials are missing. Set AIRCALL_API_ID and AIRCALL_API_TOKEN or run aircall-mcp-setup."                                                                                                                                                                                                                                                                                                                            |
+| HTTP 401                                 | "Aircall authentication failed. Re-run aircall-mcp-setup to refresh the authorization."                                                                                                                                                                                                                                                                                                                                          |
+| HTTP 403                                 | "Aircall access denied: the connected account lacks permission for this action (or the authorization expired; re-run aircall-mcp-setup if so)."                                                                                                                                                                                                                                                                                  |
+| HTTP 404                                 | "The requested Aircall resource was not found."                                                                                                                                                                                                                                                                                                                                                                                  |
+| HTTP 429                                 | "Aircall rate limit reached. Retry after about N seconds." N comes from the `Retry-After` header; without a usable header the message ends "Retry later."                                                                                                                                                                                                                                                                        |
+| Other HTTP error statuses                | "Aircall returned HTTP 500: internal server error." The reason is one fixed phrase chosen from the error code in the Aircall response: invalid request, invalid credentials, insufficient permissions, resource not found, service unavailable or internal server error; any other or missing code gives "request rejected". A success response that is not valid JSON gives "Aircall returned HTTP 200: invalid JSON response." |
+| Timeout or connection failure on a read  | "Aircall read request did not complete. You may retry the read."                                                                                                                                                                                                                                                                                                                                                                 |
+| Timeout or connection failure on a write | "Aircall request outcome is unknown. Check whether the operation completed before retrying."                                                                                                                                                                                                                                                                                                                                     |
+| Invalid arguments                        | A message such as "Invalid arguments: limit expected an integer from 1 to 200." or "Argument tag_ids must be an array of tag IDs."                                                                                                                                                                                                                                                                                               |
+| Anything else                            | `Error executing tool <name>` with no detail.                                                                                                                                                                                                                                                                                                                                                                                    |
 
 Every Aircall request has a 30-second timeout. The server does not retry failed requests: it returns the message above and leaves any retry to you.
 
