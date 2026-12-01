@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   ci:
-    uses: RosenAdvertising/oss-workflows/.github/workflows/ci.yml@eb89da3289c4cad4c19318078ab361ccf2947e85 # v4.3
+    uses: RosenAdvertising/oss-workflows/.github/workflows/ci.yml@81f0631fe0a553dc015e31ee7cb8cdd758c7ac46 # v4.3
