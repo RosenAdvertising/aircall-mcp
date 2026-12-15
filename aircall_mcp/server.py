@@ -516,15 +516,18 @@ def missed_call_follow_up() -> str:
     return """You are a legal intake coordinator. A missed call from a prospective client
 can mean a lost case. Work through these steps:
 
-1. Call list_calls with status filter or review recent calls — identify any with
-   missed/voicemail status (check the 'status' or 'missed_call' field).
-2. For each missed call: call get_call to get full details including caller number.
-3. Search list_contacts for the caller number to find an existing contact record.
-4. If no contact found: note this as a new potential client.
-5. Use add_call_comment on each missed call to log the follow-up action taken
-   (e.g. "Voicemail left 2026-06-10; follow-up call scheduled").
-6. Tag each missed call using tag_call with the appropriate follow-up tag.
-7. Output a summary: caller, time, contact found (yes/no), action logged."""
+1. Ask for the time range and time zone if missing. Convert the requested bounds to
+   Unix timestamps and call `list_calls(from_ts=start, to_ts=end, page=1, limit=25)`.
+   Keep both bounds fixed and increment the page number while more pages are indicated
+   or a full page is returned. Flag partial coverage if paging stops early.
+2. Filter the returned calls locally for missed inbound calls and voicemail. Use the
+   missed-call reason or voicemail evidence. Flag ambiguous records for review.
+3. For each match, use `get_call(call_id=call)` to check the caller's number.
+4. Search `list_contacts(query=phone)` for that number. If no contact is found,
+   flag the caller as a potential new client.
+5. Log the actual follow-up action with `add_call_comment(call_id=call, content=action)`.
+6. Apply the appropriate follow-up tag with `tag_call(call_id=call, tag_ids=[tag])`.
+7. Summarize caller, time, contact match and action logged."""
 
 
 @mcp.prompt()
@@ -532,14 +535,15 @@ def call_review(call_id: str) -> str:
     """Full review of a specific call: transcript, summary, and recommended actions."""
     return f"""Review call {call_id} thoroughly:
 
-1. Call get_call({call_id}) — capture caller, number used, duration, direction.
-2. Call get_call_transcript({call_id}) — read the full transcript.
-3. Call get_call_summary({call_id}) — read the AI summary.
-4. Identify: was this a new client inquiry, existing client matter, or vendor call?
-5. If new inquiry: check list_contacts for the caller; recommend create_contact if absent.
+1. Call `get_call(call_id={call_id})` to capture caller, number used, duration and direction.
+2. Call `get_call_transcript(call_id={call_id})` to read the full transcript.
+3. Call `get_call_summary(call_id={call_id})` to read the AI summary.
+4. Identify whether this was a new client inquiry, existing client matter or vendor call.
+5. For a new inquiry, check `list_contacts(query=phone)` for the caller.
+   If absent, recommend `create_contact(first_name=first)` once the name is known.
 6. Flag any action items from the call content (deadlines mentioned, promises made,
    next steps agreed).
-7. Use add_call_comment to log a one-paragraph summary of findings and next actions."""
+7. Use `add_call_comment(call_id={call_id}, content=summary)` to log findings and next actions."""
 
 
 @mcp.prompt()
@@ -547,12 +551,13 @@ def team_call_report() -> str:
     """Daily call volume and team activity summary across all numbers."""
     return """Generate a daily call report for the legal team:
 
-1. Call list_numbers — get all active Aircall numbers and their labels.
-2. For each number: call list_calls filtered to today (use from_ts/to_ts for today's
-   Unix timestamps) — count total, answered, missed.
-3. Call list_teams — identify which teams handle which numbers.
-4. Call get_call_statistics equivalent by aggregating: total calls, total missed,
-   total duration across all numbers today.
+1. Page through `list_numbers(page=1, limit=25)` for numbers and labels.
+2. For each number, use today's Unix timestamp bounds in the team's time zone:
+   `list_calls(number_id=number, from_ts=start, to_ts=end, page=1, limit=25)`.
+3. Check `list_teams(page=1, limit=25)` for team assignments where available.
+   For each list, increment the page number until exhausted and flag any partial coverage.
+4. Aggregate locally from the returned calls. Count total, answered and missed calls
+   and sum durations per number and overall.
 5. Output a table: Number | Label | Total Calls | Missed | Avg Duration.
 6. Highlight any number with missed rate > 20% — flag for staffing review."""
 
