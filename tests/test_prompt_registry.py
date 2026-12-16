@@ -6,6 +6,7 @@ import re
 import unittest
 
 from mcp import Client
+from mcp.types import TextContent, TextResourceContents
 
 from aircall_mcp import server
 
@@ -22,9 +23,14 @@ async def _guidance():
             }
             args = {a.name: samples[a.name] for a in prompt.arguments or []}
             result = await client.get_prompt(prompt.name, arguments=args)
-            body = "\n".join(m.content.text for m in result.messages)
+            messages = []
+            for message in result.messages:
+                assert isinstance(message.content, TextContent)
+                messages.append(message.content.text)
+            body = "\n".join(messages)
             prompts[prompt.name] = (prompt.description or "") + "\n" + body
         notes = await client.read_resource("aircall://security-notes")
+        assert isinstance(notes.contents[0], TextResourceContents)
         return tools, prompts, notes.contents[0].text
 
 

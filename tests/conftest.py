@@ -3,9 +3,11 @@
 from contextlib import asynccontextmanager
 import json
 from types import SimpleNamespace
+from typing import Literal
 from urllib.parse import urlsplit
 
 from mcp import Client
+from mcp.types import TextContent
 import pytest
 import requests
 
@@ -36,7 +38,7 @@ class OfflineAircall:
         self.mutations = []
         self.reads = []
         self.pages = {}
-        self.failure = None
+        self.failure: tuple[int | Literal["timeout"], str] | None = None
 
     def request(self, method, url, *, params, json, timeout):
         path = urlsplit(url).path.removeprefix("/v1/")
@@ -71,9 +73,11 @@ class OfflineAircall:
 def offline_aircall(monkeypatch):
     vendor = OfflineAircall()
     client = object.__new__(AircallClient)
-    client.session = vendor
-    monkeypatch.setattr(server, "_client", lambda: client)
-    return vendor
+    with requests.Session() as session:
+        client.session = session
+        monkeypatch.setattr(session, "request", vendor.request)
+        monkeypatch.setattr(server, "_client", lambda: client)
+        yield vendor
 
 
 @pytest.fixture
@@ -102,6 +106,7 @@ def gold_adapter(offline_aircall):
                     finally:
                         offline_aircall.failure = None
                 assert result.is_error and len(result.content) == 1
+                assert isinstance(result.content[0], TextContent)
                 return result.content[0].text
 
             yield SimpleNamespace(

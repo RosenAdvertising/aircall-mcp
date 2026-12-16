@@ -3,6 +3,7 @@
 import json
 
 from mcp import Client
+from mcp.types import TextContent, TextResourceContents
 import pytest
 
 from aircall_mcp import server
@@ -149,6 +150,7 @@ async def test_each_paged_tool_includes_metadata_and_keeps_vendor_fields(
             )
             result = await client.call_tool("list_" + key, {"page": 2, "limit": 2})
             assert not result.is_error
+            assert isinstance(result.content[0], TextContent)
             assert json.loads(result.content[0].text)["meta"] == {
                 **meta,
                 "returned": 2,
@@ -168,6 +170,7 @@ async def test_live_resources_cap_results_and_never_write(offline_aircall):
                 200, {key: [{"id": i} for i in range(201)]}
             )
             result = await client.read_resource("aircall://" + key)
+            assert isinstance(result.contents[0], TextResourceContents)
             data = json.loads(result.contents[0].text)
             assert len(data[key]) == data["meta"]["returned"] == limit
             assert data["meta"]["truncated"] is True

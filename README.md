@@ -15,9 +15,14 @@ Synthetic result
 ```json
 {
   "calls": [
-    {"id": 42, "direction": "inbound", "answered_at": null, "missed_call_reason": "no_available_agent"}
+    {
+      "id": 42,
+      "direction": "inbound",
+      "answered_at": null,
+      "missed_call_reason": "no_available_agent"
+    }
   ],
-  "meta": {"returned": 1, "requested_limit": 2, "has_more": false}
+  "meta": { "returned": 1, "requested_limit": 2, "has_more": false }
 }
 ```
 
@@ -56,16 +61,16 @@ uv run --locked aircall-mcp-setup
 
 In Aircall, open **Admin → API Keys → Own API Key integration**. Setup asks for your API ID and token, stores them and reads your company details to verify access. You can also provide credentials in the server process environment. Keep secrets out of the client configuration and repository.
 
-| Variable | Required | Source or purpose |
-| --- | --- | --- |
-| `AIRCALL_API_ID` | Yes | Aircall API ID from Admin or setup |
-| `AIRCALL_API_TOKEN` | Yes | Matching secret token from Admin or setup |
-| `AIRCALL_MCP_USE_KEYRING` | No | Defaults to 1. Set to 0 to use the file fallback. |
-| `AIRCALL_MCP_TRANSPORT` | No | `stdio` by default. Set to `streamable-http` for HTTP. |
-| `AIRCALL_MCP_HOST` | No | HTTP bind address, default `127.0.0.1` |
-| `PORT` | No | HTTP port, default 8080 |
-| `AIRCALL_MCP_ALLOWED_HOSTS` | Off loopback | Comma-separated HTTP Host values, including ports |
-| `AIRCALL_MCP_ALLOWED_ORIGINS` | No | Comma-separated allowed browser origins for HTTP |
+| Variable                      | Required     | Source or purpose                                      |
+| ----------------------------- | ------------ | ------------------------------------------------------ |
+| `AIRCALL_API_ID`              | Yes          | Aircall API ID from Admin or setup                     |
+| `AIRCALL_API_TOKEN`           | Yes          | Matching secret token from Admin or setup              |
+| `AIRCALL_MCP_USE_KEYRING`     | No           | Defaults to 1. Set to 0 to use the file fallback.      |
+| `AIRCALL_MCP_TRANSPORT`       | No           | `stdio` by default. Set to `streamable-http` for HTTP. |
+| `AIRCALL_MCP_HOST`            | No           | HTTP bind address, default `127.0.0.1`                 |
+| `PORT`                        | No           | HTTP port, default 8080                                |
+| `AIRCALL_MCP_ALLOWED_HOSTS`   | Off loopback | Comma-separated HTTP Host values, including ports      |
+| `AIRCALL_MCP_ALLOWED_ORIGINS` | No           | Comma-separated allowed browser origins for HTTP       |
 
 ## Connect a client
 
@@ -80,7 +85,13 @@ Add this entry to `claude_desktop_config.json` under the Claude application supp
   "mcpServers": {
     "aircall": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/aircall-mcp", "aircall-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/aircall-mcp",
+        "aircall-mcp"
+      ]
     }
   }
 }
@@ -101,7 +112,13 @@ Merge this entry into `.cursor/mcp.json`.
   "mcpServers": {
     "aircall": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/aircall-mcp", "aircall-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/aircall-mcp",
+        "aircall-mcp"
+      ]
     }
   }
 }
@@ -131,30 +148,30 @@ In the client, ask for your Aircall company details using `get_company()` to che
 
 <!-- tools:start -->
 
-| Tool | Effect | Purpose |
-| --- | --- | --- |
-| `get_company` | Read | Read company details. |
-| `list_numbers` | Read | Read one page of phone numbers. |
-| `get_number` | Read | Look up a number by ID. |
-| `list_calls` | Read | Read one page of calls, optionally by number and time window. |
-| `get_call` | Read | Inspect a call by ID. |
-| `initiate_call` | Write | Place an outbound call immediately. |
-| `transfer_call` | Write | Transfer a live call to a user or number. |
-| `add_call_comment` | Write | Append a call comment. |
-| `tag_call` | Write | Apply existing tags to a call. |
-| `get_call_transcript` | Read | Fetch a transcript with Aircall AI. |
-| `get_call_summary` | Read | Fetch an AI-generated summary. |
-| `list_contacts` | Read | Read or search a page of contacts. |
-| `get_contact` | Read | Look up a contact by ID. |
-| `create_contact` | Write | Create a contact. |
-| `update_contact` | Write | Overwrite supplied non-empty fields. |
-| `delete_contact` | Delete | Remove a contact by ID. |
-| `list_users` | Read | Read a page of users. |
-| `get_user` | Read | Look up a user by ID. |
-| `list_teams` | Read | Read a page of teams. |
-| `get_team` | Read | Look up a team by ID. |
-| `list_tags` | Read | Read call tags from one vendor response, truncated locally to `limit`. |
-| `create_tag` | Write | Create a call tag with an optional color. |
+| Tool                  | Effect | Purpose                                                                |
+| --------------------- | ------ | ---------------------------------------------------------------------- |
+| `get_company`         | Read   | Read company details.                                                  |
+| `list_numbers`        | Read   | Read one page of phone numbers.                                        |
+| `get_number`          | Read   | Look up a number by ID.                                                |
+| `list_calls`          | Read   | Read one page of calls, optionally by number and time window.          |
+| `get_call`            | Read   | Inspect a call by ID.                                                  |
+| `initiate_call`       | Write  | Place an outbound call immediately.                                    |
+| `transfer_call`       | Write  | Transfer a live call to a user or number.                              |
+| `add_call_comment`    | Write  | Append a call comment.                                                 |
+| `tag_call`            | Write  | Apply existing tags to a call.                                         |
+| `get_call_transcript` | Read   | Fetch a transcript with Aircall AI.                                    |
+| `get_call_summary`    | Read   | Fetch an AI-generated summary.                                         |
+| `list_contacts`       | Read   | Read or search a page of contacts.                                     |
+| `get_contact`         | Read   | Look up a contact by ID.                                               |
+| `create_contact`      | Write  | Create a contact.                                                      |
+| `update_contact`      | Write  | Overwrite supplied non-empty fields.                                   |
+| `delete_contact`      | Delete | Remove a contact by ID.                                                |
+| `list_users`          | Read   | Read a page of users.                                                  |
+| `get_user`            | Read   | Look up a user by ID.                                                  |
+| `list_teams`          | Read   | Read a page of teams.                                                  |
+| `get_team`            | Read   | Look up a team by ID.                                                  |
+| `list_tags`           | Read   | Read call tags from one vendor response, truncated locally to `limit`. |
+| `create_tag`          | Write  | Create a call tag with an optional color.                              |
 
 <!-- tools:end -->
 
@@ -164,11 +181,11 @@ Both date ranges use inclusive local dates in YYYY-MM-DD format. Omit the dates 
 
 <!-- prompts:start -->
 
-| Prompt | Arguments | Outcome |
-| --- | --- | --- |
-| `missed_call_follow_up` | Optional `date_from`, `date_to` | Prioritized callback list with contact matches and proposed actions. |
-| `call_review` | Required `call_id` | Call facts, commitments, deadlines to verify and next steps. |
-| `team_call_report` | Optional `date_from`, `date_to` | Counts, missed inbound rates and average duration by number and team. |
+| Prompt                  | Arguments                       | Outcome                                                               |
+| ----------------------- | ------------------------------- | --------------------------------------------------------------------- |
+| `missed_call_follow_up` | Optional `date_from`, `date_to` | Prioritized callback list with contact matches and proposed actions.  |
+| `call_review`           | Required `call_id`              | Call facts, commitments, deadlines to verify and next steps.          |
+| `team_call_report`      | Optional `date_from`, `date_to` | Counts, missed inbound rates and average duration by number and team. |
 
 <!-- prompts:end -->
 
@@ -178,14 +195,14 @@ For a repeatable calculation in Python, use the [read-only reporting helper](air
 
 <!-- resources:start -->
 
-| Resource | Format | Contents |
-| --- | --- | --- |
-| `aircall://numbers` | JSON | Live first page of up to 100 phone numbers. |
-| `aircall://tags` | JSON | Call tags from one vendor response, truncated locally to 200 records. |
-| `aircall://capabilities` | JSON | Current inventory, effects, paging parameters and counts. |
-| `aircall://guide/workflows` | Markdown | Lookup order, filter limits and three recipes. |
-| `aircall://reference/safety` | Markdown | Access, privacy, side effects and error recovery. |
-| `aircall://security-notes` | Markdown | Alias for the safety reference. |
+| Resource                     | Format   | Contents                                                              |
+| ---------------------------- | -------- | --------------------------------------------------------------------- |
+| `aircall://numbers`          | JSON     | Live first page of up to 100 phone numbers.                           |
+| `aircall://tags`             | JSON     | Call tags from one vendor response, truncated locally to 200 records. |
+| `aircall://capabilities`     | JSON     | Current inventory, effects, paging parameters and counts.             |
+| `aircall://guide/workflows`  | Markdown | Lookup order, filter limits and three recipes.                        |
+| `aircall://reference/safety` | Markdown | Access, privacy, side effects and error recovery.                     |
+| `aircall://security-notes`   | Markdown | Alias for the safety reference.                                       |
 
 <!-- resources:end -->
 
@@ -213,16 +230,16 @@ Application error logs record reason codes and HTTP status without request bodie
 
 ## Troubleshooting
 
-| Symptom | Action |
-| --- | --- |
-| `AUTH_FAILED` or `PERMISSION_DENIED` | Run setup again or ask an administrator to check permissions. |
-| Server missing from the client | Check the absolute paths, restart the client and inspect its MCP log. |
-| `RATE_LIMITED` | Wait for the suggested delay. If absent, back off before retrying. |
-| Unexpected token or JSON error | Start the server entry point directly over stdio. Keep setup output and shell banners off stdout. |
-| HTTP connection rejected | Check the transport, port, `/mcp` path and Host and Origin settings. |
-| `NOT_FOUND` or `VALIDATION_ERROR` | Recheck the record ID and named inputs against the current schema. |
-| `UPSTREAM_ERROR` or `TIMEOUT` | Retry reads later. Check whether a change took effect before repeating it. |
-| `UNSUPPORTED` | Check feature availability in the Aircall dashboard. |
+| Symptom                              | Action                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `AUTH_FAILED` or `PERMISSION_DENIED` | Run setup again or ask an administrator to check permissions.                                     |
+| Server missing from the client       | Check the absolute paths, restart the client and inspect its MCP log.                             |
+| `RATE_LIMITED`                       | Wait for the suggested delay. If absent, back off before retrying.                                |
+| Unexpected token or JSON error       | Start the server entry point directly over stdio. Keep setup output and shell banners off stdout. |
+| HTTP connection rejected             | Check the transport, port, `/mcp` path and Host and Origin settings.                              |
+| `NOT_FOUND` or `VALIDATION_ERROR`    | Recheck the record ID and named inputs against the current schema.                                |
+| `UPSTREAM_ERROR` or `TIMEOUT`        | Retry reads later. Check whether a change took effect before repeating it.                        |
+| `UNSUPPORTED`                        | Check feature availability in the Aircall dashboard.                                              |
 
 ## Development
 

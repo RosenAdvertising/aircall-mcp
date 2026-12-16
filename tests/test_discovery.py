@@ -7,6 +7,7 @@ import re
 import shlex
 
 from mcp import Client
+from mcp.types import TextContent
 import pytest
 
 try:
@@ -29,7 +30,7 @@ def table(section):
     block = README.split(f"<!-- {section}:start -->")[1].split(
         f"<!-- {section}:end -->"
     )[0]
-    rows = re.findall(r"^\| `([^`]+)` \| ([^|]+) \|", block, re.M)
+    rows = re.findall(r"^\| `([^`]+)` +\| ([^|]+?) +\|", block, re.M)
     assert len(rows) == len(dict(rows))
     return dict(rows)
 
@@ -40,8 +41,14 @@ async def test_readme_replays_first_read(offline_aircall):
     example = re.search(r"```python\n(.*?)\n```.*?```json\n(.*?)\n```", README, re.S)
     assert example and len(README[: example.end()].split()) <= 150
     call = ast.parse(example[1], mode="eval").body
-    assert isinstance(call, ast.Call) and call.func.id == "list_calls" and not call.args
-    inputs = {kw.arg: ast.literal_eval(kw.value) for kw in call.keywords}
+    assert isinstance(call, ast.Call) and not call.args
+    assert isinstance(call.func, ast.Name)
+    name = call.func.id
+    assert name == "list_calls"
+    arguments = {}
+    for keyword in call.keywords:
+        assert keyword.arg is not None and keyword.arg not in arguments
+        arguments[keyword.arg] = ast.literal_eval(keyword.value)
     offline_aircall.pages["calls", 1] = offline_aircall.response(
         200,
         {
@@ -56,8 +63,9 @@ async def test_readme_replays_first_read(offline_aircall):
         },
     )
     async with Client(server.mcp, cache=None) as client:
-        result = await client.call_tool(call.func.id, inputs)
+        result = await client.call_tool(name, arguments)
     assert not result.is_error
+    assert isinstance(result.content[0], TextContent)
     assert json.loads(result.content[0].text) == json.loads(example[2])
     assert offline_aircall.reads == [
         ("calls", {"from": 1704067200, "to": 1704153599, "page": 1, "per_page": 2})
@@ -109,13 +117,18 @@ async def test_inventory_hints_and_input_descriptions():
     prompts = table("prompts")
     assert {p.name for p in await server.mcp.list_prompts()} == prompts.keys()
     for prompt in await server.mcp.list_prompts():
+        assert prompt.arguments is not None
         assert [a.name for a in prompt.arguments] == re.findall(
             r"`([^`]+)`", prompts[prompt.name]
         )
         assert all(a.description for a in prompt.arguments)
     formats = {"application/json": "JSON", "text/markdown": "Markdown"}
     resources = await server.mcp.list_resources()
-    assert {str(r.uri): formats[r.mime_type] for r in resources} == table("resources")
+    documented = table("resources")
+    assert {str(r.uri) for r in resources} == documented.keys()
+    for resource in resources:
+        assert resource.mime_type is not None
+        assert formats[resource.mime_type] == documented[str(resource.uri)]
     assert all(r.name and r.title and r.description for r in resources)
 
 
@@ -139,7 +152,7 @@ def test_release_metadata_and_client_commands():
     env = (ROOT / ".env.example").read_text(encoding="utf-8")
     assert set(re.findall(r"^([A-Z_]+)=", env, re.M)) == variables.keys()
     install = README.split("## Install")[1].split("## Connect a client")[0]
-    assert set(re.findall(r"^\| `([A-Z_]+)` \|", install, re.M)) == variables.keys()
+    assert set(re.findall(r"^\| `([A-Z_]+)` +\|", install, re.M)) == variables.keys()
     for name in ("AIRCALL_API_ID", "AIRCALL_API_TOKEN"):
         assert variables[name]["isRequired"] and variables[name]["isSecret"]
 
