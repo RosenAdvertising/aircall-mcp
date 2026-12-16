@@ -7,7 +7,7 @@ import pytest
 from mcp.server.context import ServerRequestContext
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolRequestParams
-from test_canary_regressions import FakeResponse, _bare_client
+from test_client_regressions import FakeResponse, _bare_client
 
 from aircall_mcp import server
 from aircall_mcp.client import AircallClient
@@ -50,8 +50,7 @@ async def test_public_call_tool_preserves_safe_errors_without_transport(monkeypa
     monkeypatch.setattr(server, "_client", lambda: client_for(Response(403)))
     result = await server.mcp.call_tool("get_company", {})
     assert text(result) == (
-        "Error executing tool get_company: Aircall access denied: the connected account lacks permission for this action "
-        "(or the authorization expired; re-run aircall-mcp-setup if so)."
+        "PERMISSION_DENIED: Aircall denied access. Ask an administrator to check the account permissions."
     )
 
 
@@ -61,31 +60,31 @@ async def test_public_call_tool_preserves_safe_errors_without_transport(monkeypa
     [
         (
             "missing",
-            "Error executing tool get_company: Aircall credentials are missing. Set AIRCALL_API_ID and AIRCALL_API_TOKEN or run aircall-mcp-setup.",
+            "AUTH_FAILED: Aircall credentials not found. Set AIRCALL_API_ID and AIRCALL_API_TOKEN or run aircall-mcp-setup.",
         ),
         (
             "auth",
-            "Error executing tool get_company: Aircall authentication failed. Re-run aircall-mcp-setup to refresh the authorization.",
+            "AUTH_FAILED: Aircall authentication failed. Re-run aircall-mcp-setup to refresh the authorization.",
         ),
         (
             "not_found",
-            "Error executing tool get_company: The requested Aircall resource was not found.",
+            "NOT_FOUND: get_company found no matching record. Check the account and identifier.",
         ),
         (
             "rate",
-            "Error executing tool get_company: Aircall rate limit reached. Retry after about 7 seconds.",
+            "RATE_LIMITED: Aircall rate limit reached without a retry. Retry after about 7 seconds.",
         ),
         (
             "http_allowlisted",
-            "Error executing tool get_company: Aircall returned HTTP 500: service unavailable.",
+            "UPSTREAM_ERROR: Aircall returned HTTP 500 (service unavailable). Check the request and any changes before retrying.",
         ),
         (
             "http_unknown_reason",
-            "Error executing tool get_company: Aircall returned HTTP 500: request rejected.",
+            "UPSTREAM_ERROR: Aircall returned HTTP 500 (request rejected). Check the request and any changes before retrying.",
         ),
         (
             "malformed_json",
-            "Error executing tool get_company: Aircall returned HTTP 200: invalid JSON response.",
+            "UPSTREAM_ERROR: Aircall returned HTTP 200 (invalid JSON response). Check the request and any changes before retrying.",
         ),
     ],
 )
@@ -129,7 +128,7 @@ async def test_schema_validation_names_expected_shape_without_echoing_value(capl
     caplog.set_level(logging.INFO, logger="aircall_mcp.server")
     result = await dispatch("list_numbers", {"limit": PII})
     assert text(result) == (
-        "Error executing tool list_numbers: Invalid arguments: limit expected an integer from 1 to 200."
+        "VALIDATION_ERROR: limit expected an integer from 1 to 200. Correct the input and retry."
     )
     assert PII not in caplog.text
 
@@ -147,8 +146,8 @@ async def test_client_argument_shape_failure_is_actionable_at_dispatch(monkeypat
         "create_contact", {"first_name": "Client", "phone_numbers": []}
     )
     assert text(result) == (
-        "Error executing tool create_contact: Argument phone_numbers must be "
-        "an array of phone number objects."
+        "VALIDATION_ERROR: Argument phone_numbers must be "
+        "an array of phone number objects. Correct the input and retry."
     )
 
 
@@ -177,7 +176,7 @@ async def test_rate_retry_hint_is_bounded(monkeypatch):
     )
     result = await dispatch()
     assert text(result) == (
-        "Error executing tool get_company: Aircall rate limit reached. Retry after about 999999 seconds."
+        "RATE_LIMITED: Aircall rate limit reached without a retry. Retry after about 999999 seconds."
     )
 
 
@@ -208,18 +207,30 @@ async def test_unknown_vendor_reason_is_never_exposed(monkeypatch, caplog):
         (
             403,
             "7",
-            "Aircall access denied: the connected account lacks permission for this action (or the authorization expired; re-run aircall-mcp-setup if so).",
+            "PERMISSION_DENIED: Aircall denied access. Ask an administrator to check the account permissions.",
         ),
-        (429, "300", "Aircall rate limit reached. Retry after about 300 seconds."),
-        (429, PII, "Aircall rate limit reached. Retry later."),
-        (429, "-1", "Aircall rate limit reached. Retry later."),
+        (
+            429,
+            "300",
+            "RATE_LIMITED: Aircall rate limit reached without a retry. Retry after about 300 seconds.",
+        ),
+        (
+            429,
+            PII,
+            "RATE_LIMITED: Aircall rate limit reached without a retry. Retry later.",
+        ),
+        (
+            429,
+            "-1",
+            "RATE_LIMITED: Aircall rate limit reached without a retry. Retry later.",
+        ),
     ],
 )
 async def test_authorization_and_retry_hints(monkeypatch, status, retry, expected):
     monkeypatch.setattr(
         server, "_client", lambda: client_for(Response(status, retry_after=retry))
     )
-    assert text(await dispatch()) == f"Error executing tool get_company: {expected}"
+    assert text(await dispatch()) == expected
 
 
 @pytest.mark.asyncio
@@ -227,7 +238,7 @@ async def test_nullable_argument_has_expected_shape():
     result = await dispatch("list_numbers", {"per_page": PII})
     assert (
         text(result)
-        == "Error executing tool list_numbers: Invalid arguments: per_page expected an integer from 1 to 200 or null."
+        == "VALIDATION_ERROR: per_page expected an integer from 1 to 200 or null. Correct the input and retry."
     )
 
 
@@ -246,7 +257,7 @@ async def test_transport_failure_has_safe_write_guidance(monkeypatch, caplog):
         result = await dispatch("initiate_call", {"number_id": 1, "to": "+15555550123"})
     assert (
         text(result)
-        == "Error executing tool initiate_call: Aircall request outcome is unknown. Check whether the operation completed before retrying."
+        == "TIMEOUT: Aircall request outcome is unknown. Check whether the operation completed before retrying."
     )
     assert PII not in caplog.text
 
@@ -264,7 +275,7 @@ async def test_read_transport_failure_allows_retry(monkeypatch):
     monkeypatch.setattr(server, "_client", lambda: client)
     assert (
         text(await dispatch("get_company"))
-        == "Error executing tool get_company: Aircall read request did not complete. You may retry the read."
+        == "TIMEOUT: Aircall read request did not complete. You may retry the read."
     )
 
 
@@ -410,7 +421,7 @@ async def test_transport_contract_for_reads_and_writes(monkeypatch, method, erro
         if method == "GET"
         else "Aircall request outcome is unknown. Check whether the operation completed before retrying."
     )
-    assert text(result) == f"Error executing tool {name}: {expected}"
+    assert text(result) == f"TIMEOUT: {expected}"
     assert "retry shortly" not in text(result).lower()
     assert len(calls) == 1
     assert calls[0][1]["timeout"] == 30
@@ -428,7 +439,7 @@ async def test_repeated_rate_limits_respect_whole_tool_sleep_budget(
     name = "get_company" if method == "GET" else "initiate_call"
     arguments = {} if method == "GET" else {"number_id": 1, "to": "+15555550123"}
     assert text(await dispatch(name, arguments)) == (
-        f"Error executing tool {name}: Aircall rate limit reached. Retry after about 40 seconds."
+        "RATE_LIMITED: Aircall rate limit reached without a retry. Retry after about 40 seconds."
     )
     assert sleeps == sleeps_expected
     assert sum(sleeps) <= 60
