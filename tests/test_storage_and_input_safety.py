@@ -1,4 +1,4 @@
-"""Offline reproductions of PUBLIC6 findings through real MCP/setup boundaries."""
+"""Check empty writes and credential storage at the MCP and setup boundaries."""
 
 from aircall_mcp import credentials, private_storage
 import asyncio
@@ -52,11 +52,8 @@ def test_fallback_private_from_creation_and_fail_closed(
     if existing:
         target.parent.mkdir()
         target.write_text("old value")
-    if "aircall" == "lawmatics":
-        monkeypatch.setattr(credentials, "env_file", lambda: target)
-    else:
-        monkeypatch.setattr(credentials, "ENV_FILE", target)
-        monkeypatch.setattr(credentials, "CONFIG_DIR", target.parent)
+    monkeypatch.setattr(credentials, "ENV_FILE", target)
+    monkeypatch.setattr(credentials, "CONFIG_DIR", target.parent)
     observed = []
     real_open = os.open
 

@@ -21,6 +21,9 @@ from aircall_mcp.errors import (
 )
 
 BASE_URL = "https://api.aircall.io/v1"
+DEFAULT_LIMIT = 25
+MAX_LIMIT = 200
+REQUEST_TIMEOUT = 30
 logger = logging.getLogger(__name__)
 
 _SAFE_VENDOR_REASONS = {
@@ -72,13 +75,38 @@ def _json_response(resp):
         raise VendorHTTPError(resp.status_code, "invalid JSON response")
 
 
-def _cap_collection(response, key: str, limit: int):
-    """Defensively cap a list response even if the upstream API over-returns."""
+def _cap_collection(response, key: str, limit: int, page: int | None = None):
+    """Preserve Aircall metadata and expose a numeric continuation, never follow a URL."""
     if not isinstance(response, dict) or not isinstance(response.get(key), list):
-        return response
-    capped = dict(response)
-    capped[key] = response[key][:limit]
-    return capped
+        raise VendorHTTPError(200, "invalid collection response")
+    rows = response[key]
+    if not all(isinstance(row, dict) for row in response[key]):
+        raise VendorHTTPError(200, "invalid collection record")
+    if not isinstance(response.get("meta", {}), dict):
+        raise VendorHTTPError(200, "invalid collection metadata")
+    meta = response.get("meta", {}).copy()
+    returned = min(len(rows), limit)
+    if len(rows) > limit:
+        meta["truncated"] = True
+        more = True
+    elif isinstance(meta.get("has_more"), bool):
+        more = meta["has_more"]
+    elif "next_page_link" in meta:
+        more = bool(meta["next_page_link"])
+    elif "next_page" in meta:
+        more = bool(meta["next_page"])
+    elif page is not None and type(meta.get("total")) is int:
+        size = meta.get("per_page")
+        if type(size) is not int or size < 1:
+            size = limit
+        more = (page - 1) * size + returned < meta["total"]
+    else:
+        # A full page alone is inconclusive. Tags have no page argument.
+        more = False if page is not None and returned < limit else None
+    meta.update(returned=returned, requested_limit=limit, has_more=more)
+    if page is not None and more is not False:
+        meta["next_page"] = page + 1
+    return {**response, key: rows[:limit], "meta": meta}
 
 
 def _path_id(value, parameter: str) -> str:
@@ -120,7 +148,7 @@ class AircallClient:
         url = f"{BASE_URL}/{path.lstrip('/')}"
         try:
             resp = self.session.request(
-                method, url, params=params, json=json_body, timeout=30
+                method, url, params=params, json=json_body, timeout=REQUEST_TIMEOUT
             )
         except requests.RequestException:
             if method.upper() == "GET":
@@ -171,10 +199,10 @@ class AircallClient:
     # Numbers
     # -------------------------------------------------------------------------
 
-    def list_numbers(self, page=1, limit=25):
+    def list_numbers(self, page=1, limit=DEFAULT_LIMIT):
         """List one page of phone numbers, capped at limit records."""
         response = self.get("/numbers", params={"page": page, "per_page": limit})
-        return _cap_collection(response, "numbers", limit)
+        return _cap_collection(response, "numbers", limit, page)
 
     def get_number(self, number_id):
         """Get a specific phone number by ID."""
@@ -184,7 +212,7 @@ class AircallClient:
     # Calls
     # -------------------------------------------------------------------------
 
-    def list_calls(self, page=1, limit=25, number_id=0, from_ts=0, to_ts=0):
+    def list_calls(self, page=1, limit=DEFAULT_LIMIT, number_id=0, from_ts=0, to_ts=0):
         """List calls. Filters number_id, from, to are only sent if non-zero."""
         params = {"page": page, "per_page": limit}
         if number_id:
@@ -194,7 +222,7 @@ class AircallClient:
         if to_ts:
             params["to"] = to_ts
         response = self.get("/calls", params=params)
-        return _cap_collection(response, "calls", limit)
+        return _cap_collection(response, "calls", limit, page)
 
     def get_call(self, call_id):
         """Get a specific call by ID."""
@@ -240,13 +268,13 @@ class AircallClient:
     # Contacts
     # -------------------------------------------------------------------------
 
-    def list_contacts(self, page=1, limit=25, query=""):
+    def list_contacts(self, page=1, limit=DEFAULT_LIMIT, query=""):
         """List contacts. Sends search param only if query is non-empty."""
         params: dict[str, int | str] = {"page": page, "per_page": limit}
         if query:
             params["search"] = query
         response = self.get("/contacts", params=params)
-        return _cap_collection(response, "contacts", limit)
+        return _cap_collection(response, "contacts", limit, page)
 
     def get_contact(self, contact_id):
         """Get a specific contact by ID."""
@@ -309,10 +337,10 @@ class AircallClient:
     # Users
     # -------------------------------------------------------------------------
 
-    def list_users(self, page=1, limit=25):
+    def list_users(self, page=1, limit=DEFAULT_LIMIT):
         """List one page of users, capped at limit records."""
         response = self.get("/users", params={"page": page, "per_page": limit})
-        return _cap_collection(response, "users", limit)
+        return _cap_collection(response, "users", limit, page)
 
     def get_user(self, user_id):
         """Get a specific user by ID."""
@@ -322,10 +350,10 @@ class AircallClient:
     # Teams
     # -------------------------------------------------------------------------
 
-    def list_teams(self, page=1, limit=25):
+    def list_teams(self, page=1, limit=DEFAULT_LIMIT):
         """List one page of teams, capped at limit records."""
         response = self.get("/teams", params={"page": page, "per_page": limit})
-        return _cap_collection(response, "teams", limit)
+        return _cap_collection(response, "teams", limit, page)
 
     def get_team(self, team_id):
         """Get a specific team by ID."""
@@ -335,7 +363,7 @@ class AircallClient:
     # Tags
     # -------------------------------------------------------------------------
 
-    def list_tags(self, limit=25):
+    def list_tags(self, limit=DEFAULT_LIMIT):
         """List tags, capped locally at limit records."""
         response = self.get("/tags")
         return _cap_collection(response, "tags", limit)

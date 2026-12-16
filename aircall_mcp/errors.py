@@ -45,12 +45,12 @@ class NotFoundError(AircallFailure):
 class RateLimitedError(AircallFailure):
     def __init__(self, retry_after: int | None):
         self.retry_after = retry_after
-        hint = (
+        self.hint = (
             f"Retry after about {retry_after} seconds."
             if retry_after is not None
             else "Retry later."
         )
-        super().__init__(f"Aircall rate limit reached. {hint}")
+        super().__init__(f"Aircall rate limit reached. {self.hint}")
 
 
 class ArgumentShapeError(AircallFailure, ValueError):

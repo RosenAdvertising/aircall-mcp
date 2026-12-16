@@ -17,7 +17,7 @@ from mcp import Client
 
 import aircall_mcp
 from aircall_mcp import server
-from test_canary_regressions import FakeResponse, _bare_client
+from test_client_regressions import FakeResponse, _bare_client
 
 PROTOCOL_VERSION = "2026-07-28"
 PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion"

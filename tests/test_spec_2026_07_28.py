@@ -207,6 +207,9 @@ def test_cacheable_results_are_complete_private_and_deterministic() -> None:
     assert [item["uri"] for item in resources["resources"]] == [
         "aircall://numbers",
         "aircall://tags",
+        "aircall://capabilities",
+        "aircall://guide/workflows",
+        "aircall://reference/safety",
         "aircall://security-notes",
     ]
     assert templates["resourceTemplates"] == []

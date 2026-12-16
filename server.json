@@ -1,0 +1,60 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.rosenadvertising/aircall-mcp",
+  "description": "Review Aircall calls and transcripts, manage contacts and tags, and place or transfer calls.",
+  "repository": {
+    "url": "https://github.com/RosenAdvertising/aircall-mcp",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "aircall-mcp",
+      "version": "0.2.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "AIRCALL_API_ID",
+          "description": "Aircall API ID from the account administrator.",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "AIRCALL_API_TOKEN",
+          "description": "Aircall API token paired with the API ID.",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "AIRCALL_MCP_USE_KEYRING",
+          "description": "Set to 0 to disable the OS keyring.",
+          "default": "1"
+        },
+        {
+          "name": "AIRCALL_MCP_TRANSPORT",
+          "description": "Use stdio for local clients.",
+          "default": "stdio"
+        },
+        {
+          "name": "AIRCALL_MCP_HOST",
+          "description": "Bind address for optional HTTP mode.",
+          "default": "127.0.0.1"
+        },
+        {
+          "name": "PORT",
+          "description": "Port for optional HTTP mode.",
+          "default": "8080"
+        },
+        {
+          "name": "AIRCALL_MCP_ALLOWED_HOSTS",
+          "description": "Comma-separated HTTP Host values required off loopback."
+        },
+        {
+          "name": "AIRCALL_MCP_ALLOWED_ORIGINS",
+          "description": "Comma-separated browser origins for HTTP mode."
+        }
+      ]
+    }
+  ]
+}

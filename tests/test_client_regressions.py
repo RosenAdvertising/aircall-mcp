@@ -1,4 +1,4 @@
-"""Regression coverage for the pre-release canary checks."""
+"""Check collection bounds, validation, credential handling and redaction."""
 
 from __future__ import annotations
 
